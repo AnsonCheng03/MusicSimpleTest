@@ -1,6 +1,6 @@
 # Note by Note — 音樂術語配對
 
-以 React、Three.js 和 Vite 製作的全螢幕音樂術語 RPG。主畫面可進入冒險或開啟冒險筆記；進入遊戲後，迷霧森林與角色以 3D 場景呈現，題目、HUD 和設定都浮在畫面中。每場冒險混合義大利文、法文與德文術語。
+以 React、Three.js 和 Vite 製作的全螢幕音樂術語練習遊戲。設定中的全域顯示模式可切換有 3D 迷霧森林與角色的冒險畫面，或使用純色靜態畫面的簡單答題。兩種模式都會混合義大利文、法文與德文術語，並沿用相同的錯題和學習進度紀錄。
 
 ## 開始使用
 
@@ -28,6 +28,10 @@ npm run preview
 
 主畫面切換和任務完成會以短淡入淡出轉場；題目與筆記內容只在內容區淡出，讓 HUD 保持固定。設定和確認視窗直接疊在目前畫面上，不會帶動背景移動。
 
+## 簡單答題
+
+在設定中選擇「簡單答題」會將純色、無動畫的畫面套用到主畫面、冒險筆記和題目，不顯示森林、角色、攻擊特效或 RPG HUD。每題仍有四個英文解釋選項，答錯時會直接顯示正確答案；答題紀錄、錯題簿和已記住術語的進度與冒險畫面共用。偏好會儲存於裝置，也可以用 `?mode=simple` 開啟簡單答題模式。按 `Escape` 或畫面上的「離開」可返回主畫面。
+
 ## 操作
 
 - 點選遊戲畫面中的四個答案，或按鍵盤 `1` 至 `4`。
@@ -54,7 +58,12 @@ npm run preview
 ## 專案結構
 
 - `src/App.jsx`：遊戲狀態、答題獎勵、錯題簿和 PWA 安裝狀態。
-- `src/gameCanvas.js`：Three.js 3D 森林、角色動畫、浮動 HUD、canvas 互動與遊戲內選單。
+- `src/gameCanvas.js`：canvas 遊戲模組的相容匯出入口。
+- `src/gameCanvas/runtime.js`：renderer、畫面轉場、動畫循環和尺寸更新。
+- `src/gameCanvas/world.js`、`src/gameCanvas/scene.js`：森林場景組裝與 Three.js 物件。
+- `src/gameCanvas/uiScene.js`、`src/gameCanvas/drawing.js`：canvas 圖層、文字、按鈕和共用繪圖工具。
+- `src/gameCanvas/input.js`：canvas 指標和鍵盤操作。
+- `src/gameCanvas/screens/`：冒險、簡單答題及設定畫面的繪製。
 - `src/quiz.js`：題目抽選及四個解釋選項的產生邏輯。
 - `src/storage.js`：錯題簿與玩家 XP、金幣、關卡進度的本機儲存。
 - `src/vocabulary.js`：178 張術語卡，來源是 `docs/` 中的 Markdown 詞彙表。

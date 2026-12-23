@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createGameCanvas } from './gameCanvas.js';
 import { createSession, markQuestionsShown, updateQuestionResult } from './quiz.js';
 import { calculateMasteryProgress, updateMemorizedTerms } from './progression.js';
-import { readMistakes, readPlayer, saveMistakes, savePlayer } from './storage.js';
+import { readMistakes, readPlayer, readPresentationMode, saveMistakes, savePlayer, savePresentationMode } from './storage.js';
 import { vocabulary } from './vocabulary.js';
 
 function initialSession(mistakes, player) {
@@ -38,6 +38,7 @@ function App() {
   const [selectedDefinition, setSelectedDefinition] = useState(null);
   const [feedback, setFeedback] = useState({ message: '', type: '' });
   const [screen, setScreen] = useState('title');
+  const [presentationMode, setPresentationMode] = useState(readPresentationMode);
   const [overlay, setOverlay] = useState(null);
   const [mistakeCursor, setMistakeCursor] = useState(0);
   const [storageAvailable, setStorageAvailable] = useState(true);
@@ -66,8 +67,9 @@ function App() {
   useEffect(() => {
     const mistakesSaved = saveMistakes(mistakes);
     const playerSaved = savePlayer(player);
-    setStorageAvailable(mistakesSaved && playerSaved);
-  }, [mistakes, player]);
+    const presentationSaved = savePresentationMode(presentationMode);
+    setStorageAvailable(mistakesSaved && playerSaved && presentationSaved);
+  }, [mistakes, player, presentationMode]);
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return undefined;
@@ -241,6 +243,15 @@ function App() {
       setOverlay((current) => current === 'settings' ? null : 'settings');
       return;
     }
+    if (action.type === 'presentation-mode') {
+      setPresentationMode(action.value === 'simple' ? 'simple' : 'adventure');
+      const currentUrl = new URL(window.location.href);
+      if (currentUrl.searchParams.has('mode')) {
+        currentUrl.searchParams.delete('mode');
+        window.history.replaceState(window.history.state, '', currentUrl.pathname + currentUrl.search + currentUrl.hash);
+      }
+      return;
+    }
     if (action.type === 'book') {
       setOverlay(null);
       setNotebookFilter('all');
@@ -317,6 +328,7 @@ function App() {
 
   const gameState = {
     screen,
+    presentationMode,
     overlay,
     length,
     mistakeEntries,

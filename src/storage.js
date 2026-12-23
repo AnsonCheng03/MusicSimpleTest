@@ -1,5 +1,25 @@
 export const MISTAKES_STORAGE_KEY = 'note-by-note-mistakes-v1';
 export const PLAYER_STORAGE_KEY = 'note-by-note-player-v1';
+export const PRESENTATION_MODE_STORAGE_KEY = 'note-by-note-presentation-mode-v1';
+
+export function readPresentationMode() {
+  try {
+    const urlMode = new URLSearchParams(window.location.search).get('mode');
+    if (urlMode === 'simple' || urlMode === 'adventure') return urlMode;
+    return localStorage.getItem(PRESENTATION_MODE_STORAGE_KEY) === 'simple' ? 'simple' : 'adventure';
+  } catch {
+    return 'adventure';
+  }
+}
+
+export function savePresentationMode(mode) {
+  try {
+    localStorage.setItem(PRESENTATION_MODE_STORAGE_KEY, mode === 'simple' ? 'simple' : 'adventure');
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function readMistakes() {
   try {

@@ -14,7 +14,9 @@ Maintain Note by Note, a Traditional Chinese React and Three.js PWA RPG where pl
 ## Product behavior
 
 - Render all visible gameplay in a single full-screen Three.js canvas. The 3D forest and characters form the main screen; HUD, answers, settings, and glossary controls float over the scene.
-- Start on a dedicated title screen with clear actions to enter the game or open 冒險筆記. Keep the notes entry available only from the title screen, not during active questions.
+- Start on a dedicated title screen with clear actions to start a session or open 冒險筆記. Keep the notes entry available only from the title screen, not during active questions.
+- Make the display mode a global preference in Settings and persist it in local storage. The `?mode=simple` URL parameter can select 簡單答題 on load.
+- 簡單答題 uses plain static layouts across the title, notes, and question screens with no forest, characters, attack effects, or transitions. It keeps the same vocabulary, four answer choices, wrong-answer feedback, and saved learning progress.
 - Every normal run draws from the complete Italian, French, and German vocabulary set. Do not add a language picker. 冒險筆記 shows all terms by default and can filter to missed terms.
 - Keep the game fixed to the viewport on desktop and mobile. Do not add page scrolling, browser alerts, or visible DOM controls. Use in-game overlays for confirmation.
 - Support canvas pointer/touch interaction and keyboard shortcuts: 1–4 answer, Enter continue, Escape close/back, and left/right to browse the glossary.
