@@ -26,9 +26,12 @@ export function readPlayer() {
       xp: Math.max(0, Number(saved.xp) || 0),
       coins: Math.max(0, Number(saved.coins) || 0),
       clearedStages: Math.max(0, Number(saved.clearedStages) || 0),
+      memorizedTermIds: Array.isArray(saved.memorizedTermIds)
+        ? [...new Set(saved.memorizedTermIds.filter((id) => typeof id === 'string'))]
+        : [],
     };
   } catch {
-    return { xp: 0, coins: 0, clearedStages: 0 };
+    return { xp: 0, coins: 0, clearedStages: 0, memorizedTermIds: [] };
   }
 }
 

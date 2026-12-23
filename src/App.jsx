@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createGameCanvas } from './gameCanvas.js';
 import { createSession } from './quiz.js';
+import { calculateMasteryProgress, updateMemorizedTerms } from './progression.js';
 import { readMistakes, readPlayer, saveMistakes, savePlayer } from './storage.js';
 import { vocabulary } from './vocabulary.js';
 
@@ -45,7 +46,8 @@ function App() {
   const currentEntry = session.queue[questionIndex];
   const isComplete = session.queue.length > 0 && questionIndex >= session.queue.length;
   const mistakeCount = mistakeEntries.length;
-  const level = Math.floor(player.xp / 100) + 1;
+  const masteryProgress = calculateMasteryProgress(player.memorizedTermIds, vocabulary);
+  const level = masteryProgress.level;
   const streak = session.streak || 0;
   const score = session.score || 0;
 
@@ -116,16 +118,20 @@ function App() {
       setCorrectCount((count) => count + 1);
       const reward = 10 + Math.min(streak, 5) * 2;
       setSession((previous) => ({ ...previous, score: (previous.score || 0) + reward, streak: (previous.streak || 0) + 1 }));
-      setPlayer((previous) => ({ ...previous, xp: previous.xp + reward, coins: previous.coins + 1 }));
+      setPlayer((previous) => updateMemorizedTerms({
+        ...previous,
+        xp: previous.xp + reward,
+        coins: previous.coins + 1,
+      }, currentEntry.item.id, true));
       setHearts((previous) => Math.min(3, previous + 1));
 
-      if (session.mode === 'mistakes' && mistakes[currentEntry.item.id]) {
+      if (mistakes[currentEntry.item.id]) {
         setMistakes((previous) => {
           const next = { ...previous };
           delete next[currentEntry.item.id];
           return next;
         });
-        setFeedback({ message: `「${currentEntry.item.term}」解除封印！`, type: 'correct', reward });
+        setFeedback({ message: `「${currentEntry.item.term}」記牢了！`, type: 'correct', reward });
       } else {
         setFeedback({ message: `${currentEntry.item.term} = ${currentEntry.item.definition}`, type: 'correct', reward });
       }
@@ -135,6 +141,7 @@ function App() {
     setMissedCount((count) => count + 1);
     setHearts((previous) => Math.max(0, previous - 1));
     setSession((previous) => ({ ...previous, streak: 0 }));
+    setPlayer((previous) => updateMemorizedTerms(previous, currentEntry.item.id, false));
     setMistakes((previous) => ({
       ...previous,
       [currentEntry.item.id]: {
@@ -290,7 +297,10 @@ function App() {
     player,
     coins: player.coins,
     level,
-    levelXp: player.xp % 100,
+    levelProgress: masteryProgress.levelProgress,
+    memorizedCount: masteryProgress.memorized,
+    memorizedTotal: masteryProgress.total,
+    vocabularyTotal: vocabulary.length,
     stage: player.clearedStages + 1,
     session,
     mode: session.mode,

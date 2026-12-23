@@ -179,16 +179,18 @@ function drawHeader(context, width, state, layout) {
     const barX = statsLeft;
     const barY = top + 26;
     const barWidth = width < 360 ? 51 : 63;
+    drawText(context, state.memorizedCount + '/' + state.memorizedTotal, barX + barWidth, top + 12, { size: width < 360 ? 7 : 8, color: 'rgba(242, 233, 206, .88)', weight: 700, align: 'right', shadow: true });
     roundedRect(context, barX, barY, barWidth, 4, 3, 'rgba(18, 30, 40, .78)', 'rgba(251, 239, 195, .45)');
-    roundedRect(context, barX, barY, Math.max(4, barWidth * state.levelXp / 100), 4, 3, COLORS.gold, null);
+    if (state.levelProgress > 0) roundedRect(context, barX, barY, Math.max(3, barWidth * state.levelProgress / 100), 4, 3, COLORS.gold, null);
     drawText(context, state.coins + ' ✦', statsRight - 4, top + 23, { size: 9, color: COLORS.gold, weight: 800, align: 'right', shadow: true });
   } else {
     drawText(context, 'LV ' + state.level, statsLeft, top + 11, { size: 10, color: COLORS.gold, weight: 800, shadow: true });
     const barX = statsLeft;
     const barY = top + 28;
     const barWidth = width < 700 ? 74 : 108;
+    drawText(context, state.memorizedCount + '/' + state.memorizedTotal, barX + barWidth, top + 11, { size: 8, color: 'rgba(242, 233, 206, .88)', weight: 700, align: 'right', shadow: true });
     roundedRect(context, barX, barY, barWidth, 5, 3, 'rgba(18, 30, 40, .82)', 'rgba(251, 239, 195, .42)');
-    roundedRect(context, barX, barY, Math.max(5, barWidth * state.levelXp / 100), 5, 3, COLORS.gold, null);
+    if (state.levelProgress > 0) roundedRect(context, barX, barY, Math.max(3, barWidth * state.levelProgress / 100), 5, 3, COLORS.gold, null);
     drawText(context, state.coins + ' ✦', width - 58, top + 19, { size: 10, color: COLORS.gold, weight: 800, align: 'right', shadow: true });
   }
 }
@@ -232,7 +234,7 @@ function drawTerm(context, width, y, item, index, languageNames, categoryNames, 
     context.font = '700 ' + size + 'px Georgia, "Times New Roman", serif';
   }
   context.fillStyle = COLORS.pale;
-  context.fillText(term, width / 2, y);
+  context.fillText(term, width / 2, y, width - 42);
   context.restore();
 
   if (item) {
@@ -389,22 +391,24 @@ function drawPractice(context, width, height, state, layout, hovered, now) {
 
 function drawTitleScreen(context, width, height, state, layout, hovered, now) {
   const mobile = width < 650;
-  const brandY = height * 0.275;
-  const titleY = height * 0.34;
+  const shortLandscape = height < 500;
+  const portraitPhone = mobile && !shortLandscape;
+  const brandY = shortLandscape ? height * 0.2 : portraitPhone ? height * 0.205 : height * 0.275;
+  const titleY = shortLandscape ? height * 0.31 : portraitPhone ? height * 0.27 : height * 0.34;
   drawStar(context, width / 2 - (mobile ? 116 : 176), titleY + 2, mobile ? 10 : 14, COLORS.gold, 0.86 + Math.sin(now * 0.003) * 0.1);
   drawStar(context, width / 2 + (mobile ? 118 : 180), titleY - 5, mobile ? 8 : 11, '#d7c3ff', 0.82);
   drawText(context, 'NOTE BY NOTE  ·  MUSIC QUEST', width / 2, brandY, { size: mobile ? 8 : 10, color: 'rgba(248, 224, 167, .93)', weight: 850, align: 'center', shadow: true });
   drawText(context, '小豆的音樂冒險', width / 2, titleY, { size: mobile ? 28 : 42, color: COLORS.pale, weight: 800, align: 'center', family: 'Georgia, "Times New Roman", serif', shadow: true });
   drawText(context, '走進迷霧森林，找回失落的旋律。', width / 2, titleY + (mobile ? 38 : 49), { size: mobile ? 10 : 13, color: 'rgba(236, 239, 218, .92)', weight: 650, align: 'center', shadow: true });
-  drawText(context, 'ITALIANO   ·   FRANÇAIS   ·   DEUTSCH', width / 2, titleY + (mobile ? 66 : 82), { size: mobile ? 8 : 10, color: 'rgba(238, 217, 157, .9)', weight: 800, align: 'center', shadow: true });
+  drawText(context, 'ITALIANO   ·   FRANÇAIS   ·   DEUTSCH', width / 2, titleY + (mobile ? (shortLandscape ? 57 : 60) : 82), { size: mobile ? 8 : 10, color: 'rgba(238, 217, 157, .9)', weight: 800, align: 'center', shadow: true });
 
   const buttonWidth = Math.min(mobile ? 148 : 174, (width - 48) / 2);
   const gap = 12;
   const groupWidth = buttonWidth * 2 + gap;
-  const buttonY = height * 0.68;
+  const buttonY = height * (height < 500 ? 0.73 : 0.68);
   drawFloatingButton(context, (width - groupWidth) / 2, buttonY, buttonWidth, mobile ? 42 : 46, '進入冒險  →', 'primary', layout, { type: 'enter' }, 'enter', hovered === 'enter');
   drawFloatingButton(context, (width - groupWidth) / 2 + buttonWidth + gap, buttonY, buttonWidth, mobile ? 42 : 46, '冒險筆記  ✧', 'secondary', layout, { type: 'book' }, 'book', hovered === 'book');
-  drawText(context, state.mistakeCount ? '已收藏 ' + state.mistakeCount + ' 個錯題' : '178 個術語，開始後從三種語言隨機相遇', width / 2, buttonY + (mobile ? 60 : 66), { size: mobile ? 8 : 10, color: 'rgba(229, 234, 213, .78)', weight: 650, align: 'center', shadow: true });
+  drawText(context, state.mistakeCount ? '已收藏 ' + state.mistakeCount + ' 個錯題' : state.vocabularyTotal + ' 個術語，開始後從三種語言隨機相遇', width / 2, buttonY + (mobile ? 60 : 66), { size: mobile ? 8 : 10, color: 'rgba(229, 234, 213, .78)', weight: 650, align: 'center', shadow: true, maxWidth: width - 32 });
 }
 
 function formatDate(timestamp) {
@@ -443,10 +447,11 @@ function drawNotebook(context, width, height, state, layout, hovered) {
   const entry = entries[state.mistakeCursor % entries.length];
   const languageNames = { Italian: 'ITALIANO', French: 'FRANÇAIS', German: 'DEUTSCH' };
   const categoryNames = { tempo: 'TEMPO', expression: 'EXPRESSION', modifier: 'MODIFIER', general: 'MARKS & DYNAMICS' };
-  const centerY = height * (width < 650 ? 0.43 : 0.46);
+  const compact = height < 500;
+  const centerY = compact ? Math.max(136, height * 0.40) : height * (width < 650 ? 0.43 : 0.46);
   const availableWidth = Math.min(width - 48, 620);
   drawText(context, languageNames[entry.item.language] + '  ·  ' + categoryNames[entry.item.category], width / 2, centerY - 69, { size: 9, color: 'rgba(244, 218, 147, .95)', weight: 800, align: 'center', shadow: true });
-  drawText(context, entry.item.term, width / 2, centerY - 21, { size: width < 430 ? 37 : 48, color: COLORS.pale, weight: 700, align: 'center', family: 'Georgia, "Times New Roman", serif', shadow: true });
+  drawText(context, entry.item.term, width / 2, centerY - 21, { size: width < 430 ? 37 : 48, color: COLORS.pale, weight: 700, align: 'center', family: 'Georgia, "Times New Roman", serif', shadow: true, maxWidth: width - 42 });
   drawWrappedText(context, entry.item.definition, width / 2, centerY + 27, availableWidth - 40, 21, { size: width < 430 ? 13 : 16, color: '#e5f0d7', weight: 650, align: 'center', shadow: true });
   const recordDetail = entry.record
     ? '答錯 ' + (entry.record.wrongCount || 1) + ' 次  ·  ' + formatDate(entry.record.updatedAt) + (entry.record.lastWrongAnswer ? '  ·  上次選「' + entry.record.lastWrongAnswer + '」' : '')
@@ -454,33 +459,37 @@ function drawNotebook(context, width, height, state, layout, hovered) {
   drawText(context, recordDetail, width / 2, centerY + 76, { size: width < 430 ? 8 : 10, color: entry.record ? 'rgba(255, 196, 169, .94)' : 'rgba(231, 235, 213, .78)', weight: 650, align: 'center', shadow: true, maxWidth: width - 38 });
   drawText(context, (state.mistakeCursor + 1) + ' / ' + entries.length, width / 2, centerY + 98, { size: 9, color: 'rgba(231, 235, 213, .78)', weight: 600, align: 'center', shadow: true });
 
-  const arrowY = centerY + 142;
+  const arrowY = centerY + (compact ? 111 : 142);
   drawIcon(context, width / 2 - 92, arrowY, '‹', '', false);
   drawIcon(context, width / 2 + 92, arrowY, '›', '', false);
   addTarget(layout, width / 2 - 119, arrowY - 22, 54, 46, { type: 'book-move', delta: -1 }, 'book-prev');
   addTarget(layout, width / 2 + 65, arrowY - 22, 54, 46, { type: 'book-move', delta: 1 }, 'book-next');
-  const buttonY = arrowY + 38;
+  const buttonY = arrowY + (compact ? 32 : 38);
   const buttonGap = 10;
   const actionWidth = Math.min(148, (width - 50 - buttonGap) / 2);
   const leftX = width / 2 - actionWidth - buttonGap / 2;
   const rightX = width / 2 + buttonGap / 2;
-  drawFloatingButton(context, leftX, buttonY, actionWidth, 39, '重新挑戰', 'primary', layout, { type: 'review' }, 'review', hovered === 'review');
-  const rightLabel = state.notebookFilter === 'wrong' && entry.record ? '移出錯題' : '返回主畫面';
-  const rightAction = state.notebookFilter === 'wrong' && entry.record ? { type: 'remove' } : { type: 'home' };
+  const inWrongFilter = state.notebookFilter === 'wrong';
+  const primaryLabel = inWrongFilter ? '重新挑戰' : '開始冒險';
+  const primaryAction = inWrongFilter ? { type: 'review' } : { type: 'enter' };
+  drawFloatingButton(context, leftX, buttonY, actionWidth, 39, primaryLabel, 'primary', layout, primaryAction, primaryAction.type, hovered === primaryAction.type);
+  const rightLabel = inWrongFilter && entry.record ? '移出錯題' : '返回主畫面';
+  const rightAction = inWrongFilter && entry.record ? { type: 'remove' } : { type: 'home' };
   drawFloatingButton(context, rightX, buttonY, actionWidth, 39, rightLabel, 'secondary', layout, rightAction, rightAction.type, hovered === rightAction.type);
   if (state.mistakeCount) {
-    drawText(context, '清空錯題', width / 2, buttonY + 57, { size: 9, color: 'rgba(249, 218, 166, .82)', weight: 700, align: 'center', shadow: true });
-    addTarget(layout, width / 2 - 52, buttonY + 43, 104, 28, { type: 'clear-ask' }, 'clear-ask');
+    const clearY = buttonY + (compact ? 48 : 57);
+    drawText(context, '清空錯題', width / 2, clearY, { size: 9, color: 'rgba(249, 218, 166, .82)', weight: 700, align: 'center', shadow: true });
+    addTarget(layout, width / 2 - 52, clearY - 14, 104, 28, { type: 'clear-ask' }, 'clear-ask');
   }
 }
 
 function drawSettings(context, width, height, state, layout, hovered) {
-  context.fillStyle = 'rgba(8, 13, 24, .68)';
+  context.fillStyle = 'rgba(8, 13, 24, .88)';
   context.fillRect(0, 0, width, height);
   const panelWidth = Math.min(width - 34, 400);
-  const panelHeight = Math.min(height - 112, state.showInstallButton ? 348 : 290);
+  const panelHeight = Math.min(height - 40, state.showInstallButton ? 348 : 290);
   const x = (width - panelWidth) / 2;
-  const y = Math.max(68, (height - panelHeight) / 2);
+  const y = Math.max(20, (height - panelHeight) / 2);
   const gradient = context.createLinearGradient(x, y, x + panelWidth, y + panelHeight);
   gradient.addColorStop(0, 'rgba(34, 48, 61, .97)');
   gradient.addColorStop(1, 'rgba(23, 31, 48, .97)');
@@ -494,7 +503,7 @@ function drawSettings(context, width, height, state, layout, hovered) {
     { value: 10, label: '10 題' }, { value: 20, label: '20 題' }, { value: 'all', label: '全副牌' },
   ];
   const lengthY = y + 120;
-  drawText(context, '任務長度', x + 25, lengthY - 15, { size: 9, color: COLORS.gold, weight: 800 });
+  drawText(context, '任務長度', width / 2, lengthY - 15, { size: 9, color: COLORS.gold, weight: 800, align: 'center' });
   const lengthW = (panelWidth - 48 - gap * 2) / 3;
   lengthOptions.forEach((option, index) => {
     const cellX = x + 24 + index * (lengthW + gap);
@@ -514,7 +523,7 @@ function drawSettings(context, width, height, state, layout, hovered) {
 }
 
 function drawClearConfirm(context, width, height, state, layout, hovered) {
-  context.fillStyle = 'rgba(8, 13, 24, .76)';
+  context.fillStyle = 'rgba(8, 13, 24, .88)';
   context.fillRect(0, 0, width, height);
   const panelWidth = Math.min(width - 38, 350);
   const panelHeight = 208;
@@ -783,9 +792,23 @@ function createGameCanvas(container, getState, dispatch) {
   blurredBackground.position.z = 9;
   blurredBackground.renderOrder = 10;
   uiScene.add(blurredBackground);
+  const transitionCanvas = document.createElement('canvas');
+  const transitionTexture = new THREE.CanvasTexture(transitionCanvas);
+  transitionTexture.colorSpace = THREE.SRGBColorSpace;
+  transitionTexture.minFilter = THREE.LinearFilter;
+  transitionTexture.magFilter = THREE.LinearFilter;
+  transitionTexture.generateMipmaps = false;
+  const transitionLayer = new THREE.Mesh(
+    new THREE.PlaneGeometry(10, 10),
+    new THREE.MeshBasicMaterial({ map: transitionTexture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }),
+  );
+  transitionLayer.position.z = 10.1;
+  transitionLayer.renderOrder = 20;
+  transitionLayer.visible = false;
+  uiScene.add(transitionLayer);
   const overlay = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial({ map: uiTexture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
   overlay.position.z = 10;
-  overlay.renderOrder = 20;
+  overlay.renderOrder = 30;
   uiScene.add(overlay);
 
   let width = 0;
@@ -798,9 +821,19 @@ function createGameCanvas(container, getState, dispatch) {
   let previousFeedback = '';
   let effectStartedAt = 0;
   let effectType = '';
+  let effectMoveIndex = 0;
   let lastTime = performance.now();
   let currentState = getState();
+  let previousSceneKey = '';
+  let transitionStartedAt = 0;
+  let transitionActive = false;
   let animationId = 0;
+
+  function getSceneKey(state) {
+    const note = state.notebookEntries?.[state.mistakeCursor]?.item?.id || '';
+    const question = state.currentEntry?.item?.id || '';
+    return [state.screen, state.overlay || '', state.complete ? 'complete' : 'active', state.mode, question, state.notebookFilter, note].join(':');
+  }
 
   function resize() {
     width = Math.max(1, container.clientWidth);
@@ -810,6 +843,16 @@ function createGameCanvas(container, getState, dispatch) {
     renderer.setSize(width, height, false);
     uiCanvas.width = Math.round(width * dpr);
     uiCanvas.height = Math.round(height * dpr);
+    transitionCanvas.width = uiCanvas.width;
+    transitionCanvas.height = uiCanvas.height;
+    transitionTexture.needsUpdate = true;
+    transitionActive = false;
+    transitionLayer.visible = false;
+    transitionLayer.material.opacity = 0;
+    transitionLayer.position.y = 0;
+    overlay.material.opacity = 1;
+    overlay.position.y = 0;
+    previousSceneKey = getSceneKey(getState());
     uiContext.setTransform(dpr, 0, 0, dpr, 0, 0);
     blurTarget.setSize(Math.max(1, Math.floor(width * dpr * 0.72)), Math.max(1, Math.floor(height * dpr * 0.72)));
     blurMaterial.uniforms.uTexelSize.value.set(1 / blurTarget.width, 1 / blurTarget.height);
@@ -826,6 +869,8 @@ function createGameCanvas(container, getState, dispatch) {
     overlay.geometry = new THREE.PlaneGeometry(worldWidth, 10);
     blurredBackground.geometry.dispose();
     blurredBackground.geometry = new THREE.PlaneGeometry(worldWidth, 10);
+    transitionLayer.geometry.dispose();
+    transitionLayer.geometry = new THREE.PlaneGeometry(worldWidth, 10);
     landscape.clear();
     landscape.add(makeHill(worldWidth + 1.5, '#465d58', -2.05, 0.34, 0.6));
     landscape.add(makeHill(worldWidth + 1.5, '#36544c', -2.45, 0.28, 2.4));
@@ -848,13 +893,19 @@ function createGameCanvas(container, getState, dispatch) {
 
   function triggerEffect(type) {
     effectType = type;
+    effectMoveIndex = Math.floor(Math.random() * 3);
     effectStartedAt = performance.now();
-    const target = type === 'correct' ? slime.position : hero.position;
+    const target = type === 'correct' ? hero.position : slime.position;
+    const palettes = type === 'correct'
+      ? [['#ffe28a', '#fff3d3', '#c4f0bb'], ['#b8e4ff', '#fff3d3', '#ffe28a'], ['#d8c0ff', '#ffe28a', '#fff3d3']]
+      : [['#ff9b83', '#ffd6aa', '#fff3d3'], ['#ceafff', '#ffb1a0', '#ffe28a'], ['#ffcc7c', '#ffc0aa', '#d8c0ff']];
+    const palette = palettes[effectMoveIndex];
     burstMeshes.forEach((mesh, index) => {
       const angle = index * Math.PI * 2 / burstMeshes.length + Math.random() * 0.3;
       const speed = 0.8 + Math.random() * 1.6;
       mesh.position.set(target.x, target.y + 0.7, 1.5);
       mesh.scale.setScalar(0.75 + Math.random() * 0.8);
+      mesh.material.color.set(palette[index % palette.length]);
       mesh.userData.velocity.set(Math.cos(angle) * speed, Math.sin(angle) * speed + 0.6, 0);
       mesh.visible = true;
     });
@@ -863,8 +914,18 @@ function createGameCanvas(container, getState, dispatch) {
   function draw() {
     if (disposed) return;
     const now = performance.now();
-    uiContext.clearRect(0, 0, width, height);
     currentState = getState();
+    const nextSceneKey = getSceneKey(currentState);
+    if (previousSceneKey && nextSceneKey !== previousSceneKey && uiCanvas.width && uiCanvas.height) {
+      const transitionContext = transitionCanvas.getContext('2d');
+      transitionContext.clearRect(0, 0, transitionCanvas.width, transitionCanvas.height);
+      transitionContext.drawImage(uiCanvas, 0, 0);
+      transitionTexture.needsUpdate = true;
+      transitionStartedAt = now;
+      transitionActive = true;
+    }
+    previousSceneKey = nextSceneKey;
+    uiContext.clearRect(0, 0, width, height);
     const feedbackKey = currentState.answered ? currentState.questionIndex + ':' + currentState.feedback.type + ':' + currentState.selectedDefinition : '';
     if (feedbackKey && feedbackKey !== previousFeedback) triggerEffect(currentState.feedback.type);
     previousFeedback = feedbackKey;
@@ -872,23 +933,69 @@ function createGameCanvas(container, getState, dispatch) {
     const delta = Math.min((now - lastTime) / 1000, 0.04);
     const elapsed = now / 1000;
     lastTime = now;
-    const titleShift = currentState.screen === 'title' ? -0.25 : 0;
-    hero.position.y = -0.83 + titleShift + Math.sin(elapsed * 2.4) * 0.035;
-    slime.position.y = -0.89 + titleShift + Math.sin(elapsed * 2.8 + 1.2) * 0.055;
-    hero.rotation.z = Math.sin(elapsed * 1.6) * 0.025;
-    slime.rotation.z = Math.sin(elapsed * 1.9 + 1) * 0.04;
+    const titleShift = currentState.screen === 'title' ? (height < 500 ? -1.35 : width < 650 ? -0.4 : -0.25) : 0;
+    const worldWidth = width / height * 10;
+    const wideTitle = currentState.screen === 'title' && width > height * 1.35;
+    const portraitTitle = currentState.screen === 'title' && width < height * 0.78;
+    const actorOffset = wideTitle
+      ? Math.min(worldWidth * 0.33, worldWidth / 2 - 1.2)
+      : portraitTitle
+        ? Math.min(1.45, worldWidth * 0.32)
+        : Math.min(2.4, Math.max(0.84, worldWidth * 0.175));
+    const heroBaseY = -0.83 + titleShift + Math.sin(elapsed * 2.4) * 0.035;
+    const slimeBaseY = -0.89 + titleShift + Math.sin(elapsed * 2.8 + 1.2) * 0.055;
+    const heroBaseRotation = Math.sin(elapsed * 1.6) * 0.025;
+    const slimeBaseRotation = Math.sin(elapsed * 1.9 + 1) * 0.04;
+    hero.position.set(-actorOffset, heroBaseY, 1.1);
+    slime.position.set(actorOffset, slimeBaseY, 0.9);
+    heroShadow.position.x = -actorOffset;
+    slimeShadow.position.x = actorOffset;
+    heroShadow.position.y = -0.93 + titleShift;
+    slimeShadow.position.y = -0.91 + titleShift;
+    hero.rotation.set(0, 0, heroBaseRotation);
+    slime.rotation.set(0, 0, slimeBaseRotation);
+    hero.scale.setScalar(0.82);
+    slime.scale.setScalar(0.85);
     const effectAge = (now - effectStartedAt) / 1000;
-    if (effectType === 'correct' && effectAge < 0.75) {
-      const amount = Math.sin(Math.min(1, effectAge / 0.75) * Math.PI);
-      slime.position.x = Math.min(3, Math.abs(slime.position.x)) * (currentState.feedback.type ? 1 : 1) + Math.sin(elapsed * 2.8 + 1.2) * 0.055;
-      slime.scale.setScalar(0.85 * (1 - 0.13 * amount));
-      const actorOffset = Math.min(2.4, Math.max(0.84, (width / height * 10) * 0.175));
-      hero.position.x = -actorOffset + Math.sin(elapsed * 14) * 0.08 * amount;
-    } else {
-      slime.scale.setScalar(0.85);
-      const actorOffset = Math.min(2.4, Math.max(0.84, (width / height * 10) * 0.175));
-      slime.position.x = actorOffset;
-      hero.position.x = -actorOffset;
+    const attackDuration = effectType === 'correct' ? 0.86 : 0.72;
+    if ((effectType === 'correct' || effectType === 'wrong') && effectAge < attackDuration) {
+      const progress = Math.min(1, effectAge / attackDuration);
+      const beat = Math.sin(progress * Math.PI);
+      if (effectType === 'correct') {
+        if (effectMoveIndex === 0) {
+          hero.position.x += 0.62 * beat;
+          hero.rotation.z -= 0.38 * beat;
+          slime.position.y += 0.12 * beat;
+          slime.scale.set(0.85 * (1 + 0.16 * beat), 0.85 * (1 - 0.18 * beat), 0.85);
+        } else if (effectMoveIndex === 1) {
+          hero.position.y += 0.66 * beat;
+          hero.position.x += 0.18 * beat;
+          hero.rotation.y = Math.sin(progress * Math.PI * 2) * 0.9;
+          hero.rotation.z -= 0.8 * beat;
+          slime.position.y += 0.16 * beat;
+          slime.scale.set(0.85 * (1 + 0.12 * beat), 0.85 * (1 - 0.12 * beat), 0.85);
+        } else {
+          hero.position.x += 0.72 * beat;
+          hero.position.y += 0.22 * beat;
+          hero.rotation.z += 0.72 * beat;
+          slime.position.x += 0.18 * beat;
+          slime.scale.set(0.85 * (1 - 0.12 * beat), 0.85 * (1 + 0.2 * beat), 0.85);
+        }
+      } else if (effectMoveIndex === 0) {
+        slime.position.x -= 0.58 * beat;
+        slime.scale.set(0.85 * (1 + 0.18 * beat), 0.85 * (1 - 0.14 * beat), 0.85);
+      } else if (effectMoveIndex === 1) {
+        slime.position.x -= 0.25 * beat;
+        slime.position.y += 0.55 * beat;
+        slime.rotation.z += 0.8 * beat;
+        hero.rotation.z -= 0.18 * beat;
+      } else {
+        slime.position.x -= 0.68 * beat;
+        slime.rotation.z += Math.PI * 2 * progress;
+        slime.scale.set(0.85 * (1 + 0.13 * beat), 0.85 * (1 - 0.18 * beat), 0.85);
+        hero.position.x -= 0.2 * beat;
+        hero.rotation.z += 0.3 * beat;
+      }
     }
     if (effectType === 'wrong' && effectAge < 0.65) {
       camera.position.x = Math.sin(effectAge * 70) * 0.06 * (1 - effectAge / 0.65);
@@ -926,6 +1033,23 @@ function createGameCanvas(container, getState, dispatch) {
     if (currentState.storageWarning && currentState.overlay !== 'settings') drawText(uiContext, '進度無法儲存', width - 20, height - 14, { size: 8, color: '#ffb6a2', weight: 700, align: 'right', shadow: true });
     targets = layout.targets;
     uiTexture.needsUpdate = true;
+    if (transitionActive) {
+      const linearProgress = Math.min(1, (now - transitionStartedAt) / 480);
+      const fadeOut = 1 - (1 - Math.min(1, linearProgress * 2)) ** 3;
+      const fadeIn = linearProgress <= 0.5 ? 0 : 1 - (1 - (linearProgress - 0.5) * 2) ** 3;
+      if (linearProgress >= 1) transitionActive = false;
+      transitionLayer.visible = transitionActive && fadeOut < 1;
+      transitionLayer.material.opacity = transitionLayer.visible ? 1 - fadeOut : 0;
+      transitionLayer.position.y = -0.12 * fadeOut;
+      overlay.material.opacity = transitionActive ? fadeIn : 1;
+      overlay.position.y = transitionActive ? 0.12 * (1 - fadeIn) : 0;
+    } else {
+      transitionLayer.visible = false;
+      transitionLayer.material.opacity = 0;
+      transitionLayer.position.y = 0;
+      overlay.material.opacity = 1;
+      overlay.position.y = 0;
+    }
     if (currentState.screen === 'mistakes') {
       blurredBackground.visible = true;
       renderer.setRenderTarget(blurTarget);
@@ -1013,6 +1137,7 @@ function createGameCanvas(container, getState, dispatch) {
     renderer.domElement.removeEventListener('keydown', onKeyDown);
     renderer.dispose();
     uiTexture.dispose();
+    transitionTexture.dispose();
     blurMaterial.dispose();
     skyTexture.dispose();
     const disposeObject = (object) => {
