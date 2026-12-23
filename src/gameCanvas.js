@@ -11,6 +11,9 @@ const COLORS = {
   pale: '#fff3d3',
 };
 
+const appIconImage = new Image();
+appIconImage.src = new URL('./icon-192.png', document.baseURI).href;
+
 function roundedPath(context, x, y, width, height, radius) {
   const corner = Math.min(radius, width / 2, height / 2);
   context.beginPath();
@@ -145,22 +148,34 @@ function drawIcon(context, x, y, glyph, label, active = false) {
   if (label) drawText(context, label, x, y + 26, { size: 8, color: 'rgba(247, 241, 220, .8)', weight: 700, align: 'center', shadow: true });
 }
 
-function drawHeader(context, width, state, layout) {
-  const top = 14;
+function drawAppBadge(context, x, y) {
+  const size = 38;
   context.save();
-  context.shadowColor = 'rgba(9, 14, 23, .6)';
-  context.shadowBlur = 16;
-  context.fillStyle = 'rgba(22, 32, 46, .32)';
-  context.beginPath();
-  context.arc(34, top + 20, 19, 0, Math.PI * 2);
+  context.shadowColor = 'rgba(5, 9, 19, .58)';
+  context.shadowBlur = 12;
+  roundedPath(context, x, y, size, size, 11);
+  context.fillStyle = 'rgba(22, 32, 46, .72)';
   context.fill();
+  if (appIconImage.complete && appIconImage.naturalWidth > 0) {
+    roundedPath(context, x, y, size, size, 11);
+    context.clip();
+    context.drawImage(appIconImage, x, y, size, size);
+  } else {
+    drawText(context, '♪', x + size / 2, y + size / 2, { size: 23, color: COLORS.gold, family: 'Georgia, serif', align: 'center', shadow: true });
+  }
   context.restore();
+
+  context.save();
   context.strokeStyle = 'rgba(242, 213, 135, .76)';
   context.lineWidth = 1.5;
-  context.beginPath();
-  context.arc(34, top + 20, 19, 0, Math.PI * 2);
+  roundedPath(context, x, y, size, size, 11);
   context.stroke();
-  drawText(context, '♪', 34, top + 18, { size: 23, color: COLORS.gold, family: 'Georgia, serif', align: 'center', shadow: true });
+  context.restore();
+}
+
+function drawHeader(context, width, state, layout) {
+  const top = 14;
+  drawAppBadge(context, 15, top + 1);
   addTarget(layout, 12, top - 1, 44, 42, { type: 'home' }, 'home');
 
   const title = state.screen === 'mistakes' ? '冒險筆記' : state.screen === 'title' ? '小豆的音樂冒險' : '迷霧森林';
