@@ -1,4 +1,4 @@
-const CACHE_NAME = 'note-by-note-three-v3';
+const CACHE_NAME = 'note-by-note-three-v4';
 const CORE_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {

@@ -13,9 +13,9 @@ function App() {
   const stateRef = useRef(null);
   const dispatchRef = useRef(() => {});
   const installPromptRef = useRef(null);
-  const [language, setLanguage] = useState('all');
   const [length, setLength] = useState(10);
   const [mistakes, setMistakes] = useState(readMistakes);
+  const [notebookFilter, setNotebookFilter] = useState('all');
   const [player, setPlayer] = useState(readPlayer);
   const [session, setSession] = useState(() => initialSession(readMistakes()));
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -24,7 +24,7 @@ function App() {
   const [hearts, setHearts] = useState(3);
   const [selectedDefinition, setSelectedDefinition] = useState(null);
   const [feedback, setFeedback] = useState({ message: '', type: '' });
-  const [screen, setScreen] = useState('practice');
+  const [screen, setScreen] = useState('title');
   const [overlay, setOverlay] = useState(null);
   const [mistakeCursor, setMistakeCursor] = useState(0);
   const [storageAvailable, setStorageAvailable] = useState(true);
@@ -37,6 +37,10 @@ function App() {
       .filter(({ item }) => item)
       .sort((left, right) => (right.record.updatedAt || 0) - (left.record.updatedAt || 0));
   }, [mistakes]);
+  const notebookEntries = useMemo(() => {
+    if (notebookFilter === 'wrong') return mistakeEntries;
+    return vocabulary.map((item) => ({ item, record: mistakes[item.id] || null }));
+  }, [mistakeEntries, mistakes, notebookFilter]);
 
   const currentEntry = session.queue[questionIndex];
   const isComplete = session.queue.length > 0 && questionIndex >= session.queue.length;
@@ -84,9 +88,9 @@ function App() {
     );
   }, []);
 
-  function startSession(mode = 'normal', nextLanguage = language, nextLength = length) {
+  function startSession(mode = 'normal', nextLength = length) {
     setSession({
-      ...createSession({ vocabulary, mistakes, mode, language: nextLanguage, length: mode === 'mistakes' ? 'all' : nextLength }),
+      ...createSession({ vocabulary, mistakes, mode, language: 'all', length: mode === 'mistakes' ? 'all' : nextLength }),
       score: 0,
       streak: 0,
       stageCompleted: false,
@@ -99,14 +103,9 @@ function App() {
     setFeedback({ message: '', type: '' });
   }
 
-  function handleLanguageChange(nextLanguage) {
-    setLanguage(nextLanguage);
-    startSession('normal', nextLanguage, length);
-  }
-
   function handleLengthChange(nextLength) {
     setLength(nextLength);
-    startSession('normal', language, nextLength);
+    startSession('normal', nextLength);
   }
 
   function handleAnswer(option) {
@@ -160,10 +159,10 @@ function App() {
 
   function handleReviewMistakes() {
     if (!mistakeCount) return;
-    setLanguage('all');
+    setNotebookFilter('wrong');
     setScreen('practice');
     setOverlay(null);
-    startSession('mistakes', 'all', 'all');
+    startSession('mistakes', 'all');
   }
 
   function handleAgain() {
@@ -174,14 +173,14 @@ function App() {
   }
 
   function handleRemoveMistake() {
-    const entry = mistakeEntries[mistakeCursor];
-    if (!entry) return;
+    const entry = notebookEntries[mistakeCursor];
+    if (!entry || !entry.record) return;
     setMistakes((previous) => {
       const next = { ...previous };
       delete next[entry.item.id];
       return next;
     });
-    setMistakeCursor((index) => Math.max(0, Math.min(index, mistakeCount - 2)));
+    if (notebookFilter === 'wrong') setMistakeCursor((index) => Math.max(0, Math.min(index, mistakeCount - 2)));
   }
 
   async function handleInstall() {
@@ -198,7 +197,7 @@ function App() {
     if (action.type === 'escape') {
       if (overlay === 'clearConfirm') setOverlay('settings');
       else if (overlay) setOverlay(null);
-      else if (screen === 'mistakes') setScreen('practice');
+      else if (screen !== 'title') setScreen('title');
       return;
     }
     if (action.type === 'settings') {
@@ -207,7 +206,20 @@ function App() {
     }
     if (action.type === 'book') {
       setOverlay(null);
-      setScreen((current) => current === 'mistakes' ? 'practice' : 'mistakes');
+      setNotebookFilter('all');
+      setMistakeCursor(0);
+      setScreen('mistakes');
+      return;
+    }
+    if (action.type === 'home') {
+      setOverlay(null);
+      setScreen('title');
+      return;
+    }
+    if (action.type === 'enter') {
+      setOverlay(null);
+      startSession('normal');
+      setScreen('practice');
       return;
     }
     if (action.type === 'choose') {
@@ -223,12 +235,13 @@ function App() {
       handleAgain();
       return;
     }
-    if (action.type === 'language') {
-      handleLanguageChange(action.value);
-      return;
-    }
     if (action.type === 'length') {
       handleLengthChange(action.value);
+      return;
+    }
+    if (action.type === 'notebook-filter') {
+      setNotebookFilter(action.value);
+      setMistakeCursor(0);
       return;
     }
     if (action.type === 'close-menu') {
@@ -250,7 +263,7 @@ function App() {
       return;
     }
     if (action.type === 'book-move') {
-      setMistakeCursor((index) => mistakeCount ? (index + action.delta + mistakeCount) % mistakeCount : 0);
+      setMistakeCursor((index) => notebookEntries.length ? (index + action.delta + notebookEntries.length) % notebookEntries.length : 0);
       return;
     }
     if (action.type === 'review') {
@@ -268,11 +281,12 @@ function App() {
   const gameState = {
     screen,
     overlay,
-    language,
     length,
     mistakeEntries,
+    notebookEntries,
+    notebookFilter,
     mistakeCount,
-    mistakeCursor: mistakeCount ? Math.min(mistakeCursor, mistakeCount - 1) : 0,
+    mistakeCursor: notebookEntries.length ? Math.min(mistakeCursor, notebookEntries.length - 1) : 0,
     player,
     coins: player.coins,
     level,
