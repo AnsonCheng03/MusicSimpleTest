@@ -31,6 +31,12 @@ npm run preview
 - 冒險筆記只從主畫面開啟，預設可瀏覽全部術語，並可切換成只看錯題；用左右方向鍵切換術語。
 - 設定和清空圖鑑確認都在遊戲內完成。畫面固定於視窗，不使用頁面捲動。
 
+## 部署到 GitHub Pages（PWA）
+
+此專案會透過 GitHub Actions 建置並發佈到 GitHub Pages。第一次設定時，請在 GitHub repository 的 **Settings → Pages → Build and deployment** 將 **Source** 設為 **GitHub Actions**。之後推送到 `main` 分支會自動執行 `npm ci`、`npm run check` 並發佈 `dist/`；也可以從 **Actions** 手動執行部署工作流程。Pull request 會執行建置檢查，但不會發佈網站。
+
+部署完成後，網站網址通常是 `https://<GitHub 帳號>.github.io/<repository 名稱>/`。GitHub Pages 提供 HTTPS，使用者可在支援的瀏覽器安裝 PWA；第一次載入後，服務工作者會快取遊戲，供離線使用。
+
 ## Git hooks
 
 啟用追蹤中的 pre-commit hook：
