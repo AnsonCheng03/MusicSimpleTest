@@ -35,5 +35,6 @@ npm run preview
 - `src/App.jsx`：遊戲、篩選器、錯題簿與 PWA 安裝介面。
 - `src/quiz.js`：題目抽選及四個解釋選項的產生邏輯。
 - `src/storage.js`：錯題簿的本機儲存。
-- `src/vocabulary.js`：178 張術語卡，來源是同資料夾的 Markdown 詞彙表。
+- `src/vocabulary.js`：178 張術語卡，來源是 `docs/` 中的 Markdown 詞彙表。
+- `docs/`：原始 PDF 與對應的 Markdown 詞彙表。
 - `public/`：PWA manifest、服務工作者與圖示。

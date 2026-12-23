@@ -14,7 +14,7 @@ Maintain Note by Note, a Traditional Chinese React PWA for matching Italian, Fre
 ## Product behavior
 
 - Keep the responsive quiz layout: term card on the left and four answer choices on the right on desktop; stack these on narrow screens.
-- Preserve the 178-card vocabulary set in `src/vocabulary.js`. When changing content, keep it consistent with the Markdown glossary files in the project root.
+- Preserve the 178-card vocabulary set in `src/vocabulary.js`. When changing content, keep it consistent with the Markdown glossary files in `docs/` and keep the original PDFs there as references.
 - Each question must have one correct choice and three distinct distractors.
 - Store missed terms, the last wrong choice, and wrong count in local storage. Correctly answering an item in mistake-review mode removes it from the mistake book.
 - Keep the UI in Traditional Chinese and preserve the Italian, French, and German diacritics and music symbols in the source material.
