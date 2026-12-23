@@ -1,5 +1,13 @@
-const CACHE_NAME = 'note-by-note-three-v4';
-const CORE_FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE_NAME = 'note-by-note-three-v5';
+const CORE_FILES = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

@@ -1,6 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="118" fill="#202b34"/>
-  <path d="M303 74v254a82 82 0 1 1-38-68V135l160-37v201a82 82 0 1 1-38-68V48L303 74Z" fill="#e9b29b"/>
-  <circle cx="93" cy="414" r="11" fill="#c9aa75"/>
-  <circle cx="419" cy="414" r="11" fill="#c9aa75"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Note by Note</title>
+  <defs>
+    <linearGradient id="sky" x1="70" y1="24" x2="434" y2="488" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#172238"/>
+      <stop offset=".58" stop-color="#25424a"/>
+      <stop offset="1" stop-color="#172c30"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 214 -214 0 256 216)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7eb3a4" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#7eb3a4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="179" y1="125" x2="369" y2="385" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff1b7"/>
+      <stop offset=".48" stop-color="#f5cb77"/>
+      <stop offset="1" stop-color="#db9860"/>
+    </linearGradient>
+    <linearGradient id="hills" x1="256" y1="335" x2="256" y2="488" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#41675b"/>
+      <stop offset="1" stop-color="#1b3435"/>
+    </linearGradient>
+    <clipPath id="round">
+      <rect width="512" height="512" rx="112"/>
+    </clipPath>
+    <filter id="noteGlow" x="125" y="76" width="290" height="358" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="15"/>
+    </filter>
+  </defs>
+  <g clip-path="url(#round)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <rect width="512" height="512" fill="url(#glow)"/>
+    <circle cx="94" cy="105" r="2.5" fill="#f7e9be" opacity=".8"/>
+    <circle cx="409" cy="120" r="2" fill="#f7e9be" opacity=".7"/>
+    <circle cx="365" cy="76" r="1.7" fill="#d5ebe1" opacity=".75"/>
+    <path d="m125 165 4 10 10 4-10 4-4 10-4-10-10-4 10-4 4-10Zm280 48 3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z" fill="#f6dfaa" opacity=".76"/>
+    <path d="M0 365c79-48 128-46 197-9 68 36 129 14 184-23 45-30 87-32 131-9v188H0V365Z" fill="#294740"/>
+    <path d="M0 411c75-50 150-47 222-15 70 31 123 31 191-11 38-23 67-28 99-21v148H0V411Z" fill="url(#hills)"/>
+    <path d="M0 449c68-26 133-21 200 9 78 35 160 27 312-29v83H0v-63Z" fill="#182f31"/>
+    <g fill="#17302f" opacity=".96">
+      <path d="m49 387 40-96 40 96h-20l24 57H45l24-57H49Z"/>
+      <path d="m363 362 37-91 38 91h-18l23 51h-85l23-51h-18Z"/>
+      <path d="m419 404 28-68 29 68h-14l18 42h-65l18-42h-14Z"/>
+    </g>
+    <path d="M197 157c40-47 104-55 148-24 34 24 52 63 48 104-5 48-32 78-70 103l-12-20c30-22 49-46 52-80 3-28-9-56-32-73-32-23-79-19-109 13l-25-23Z" fill="#f4cc7d" opacity=".24" filter="url(#noteGlow)"/>
+    <path d="M275 117v203c0-25-22-42-49-39-27 3-48 21-48 43 0 21 22 37 49 34 28-3 48-20 48-43V179c34 8 55 31 64 63 3 12 4 22 2 34 29-20 42-46 39-73-5-42-45-72-105-86Z" fill="url(#gold)"/>
+    <path d="M275 132v184" fill="none" stroke="#fff0bf" stroke-linecap="round" stroke-width="12" opacity=".42"/>
+    <path d="M170 348c10 23 33 37 61 34 20-2 37-11 47-24-9 25-32 42-62 45-33 3-59-14-67-40l21-15Z" fill="#fff0bf" opacity=".38"/>
+    <path d="M155 293c-19-19-19-44-2-63 25 7 39 27 34 50-8-13-17-20-30-23 9 10 14 20 15 31l-17 5Z" fill="#8ac0a2"/>
+    <path d="M373 291c18-18 40-21 61-8-3 24-20 41-43 40 12-6 21-14 27-26-12 6-23 8-34 7l-11-13Z" fill="#8ac0a2"/>
+    <path d="M256 444c0-21 13-38 34-48" fill="none" stroke="#9bceb0" stroke-linecap="round" stroke-width="4" opacity=".7"/>
+    <path d="M290 400c-1 18-12 29-30 31 1-17 11-27 30-31Z" fill="#9bceb0" opacity=".8"/>
+    <rect x="12" y="12" width="488" height="488" rx="101" fill="none" stroke="#e9ddb5" stroke-opacity=".16" stroke-width="2"/>
+  </g>
 </svg>

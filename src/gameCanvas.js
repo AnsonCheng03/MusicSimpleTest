@@ -828,6 +828,7 @@ function createGameCanvas(container, getState, dispatch) {
   let transitionStartedAt = 0;
   let transitionActive = false;
   let animationId = 0;
+  let resizeFrame = 0;
 
   function getSceneKey(state) {
     const note = state.notebookEntries?.[state.mistakeCursor]?.item?.id || '';
@@ -836,9 +837,14 @@ function createGameCanvas(container, getState, dispatch) {
   }
 
   function resize() {
-    width = Math.max(1, container.clientWidth);
-    height = Math.max(1, container.clientHeight);
-    dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+    const bounds = container.getBoundingClientRect();
+    const nextWidth = Math.max(1, Math.round(bounds.width));
+    const nextHeight = Math.max(1, Math.round(bounds.height));
+    const nextDpr = Math.min(window.devicePixelRatio || 1, 1.6);
+    if (nextWidth === width && nextHeight === height && nextDpr === dpr) return;
+    width = nextWidth;
+    height = nextHeight;
+    dpr = nextDpr;
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     uiCanvas.width = Math.round(width * dpr);
@@ -889,6 +895,14 @@ function createGameCanvas(container, getState, dispatch) {
     slime.position.y = -0.89;
     heroShadow.position.x = -actorOffset;
     slimeShadow.position.x = actorOffset;
+  }
+
+  function scheduleResize() {
+    if (disposed || resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      resize();
+    });
   }
 
   function triggerEffect(type) {
@@ -1118,8 +1132,10 @@ function createGameCanvas(container, getState, dispatch) {
     }
   }
 
-  const observer = new ResizeObserver(resize);
+  const observer = new ResizeObserver(scheduleResize);
   observer.observe(container);
+  window.addEventListener('resize', scheduleResize);
+  window.visualViewport?.addEventListener('resize', scheduleResize);
   resize();
   renderer.domElement.addEventListener('pointermove', onPointerMove);
   renderer.domElement.addEventListener('pointerdown', onPointerDown);
@@ -1130,7 +1146,10 @@ function createGameCanvas(container, getState, dispatch) {
   return function dispose() {
     disposed = true;
     cancelAnimationFrame(animationId);
+    cancelAnimationFrame(resizeFrame);
     observer.disconnect();
+    window.removeEventListener('resize', scheduleResize);
+    window.visualViewport?.removeEventListener('resize', scheduleResize);
     renderer.domElement.removeEventListener('pointermove', onPointerMove);
     renderer.domElement.removeEventListener('pointerdown', onPointerDown);
     renderer.domElement.removeEventListener('pointerup', onPointerUp);
