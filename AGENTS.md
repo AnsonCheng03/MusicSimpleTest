@@ -25,7 +25,7 @@ Maintain Note by Note, a Traditional Chinese React and Three.js PWA RPG where pl
 - Store missed terms, the last wrong choice, and wrong count in local storage. Correctly answering an item in mistake-review mode removes it from the mistake book.
 - Persist player XP, coins, and cleared-stage count in local storage.
 - Persist memorized vocabulary IDs. Derive levels 1–10 from mastery across the current vocabulary; level 10 is full mastery, and new vocabulary automatically expands the total.
-- Animate screen, overlay, completion, and question changes with a short crossfade and small movement. Keep content centered within each screen and preserve safe viewport padding on mobile.
+- Use a short full-screen crossfade for screen changes and task completion. Animate question and notebook content within its area so the HUD stays in place. Settings and confirmation popups appear over the current screen without moving the underlying UI. Keep content centered within each screen and preserve safe viewport padding on mobile.
 - Keep the in-game text in Traditional Chinese and preserve the Italian, French, and German diacritics and music symbols in the source material.
 - Keep the app installable and offline-capable through the manifest and service worker in `public/`.
 

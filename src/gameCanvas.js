@@ -849,15 +849,42 @@ function createGameCanvas(container, getState, dispatch) {
   let lastTime = performance.now();
   let currentState = getState();
   let previousSceneKey = '';
+  let previousContentKey = '';
+  let previousOverlay = false;
   let transitionStartedAt = 0;
+  let transitionScope = 'full';
   let transitionActive = false;
   let animationId = 0;
   let resizeFrame = 0;
 
   function getSceneKey(state) {
-    const note = state.notebookEntries?.[state.mistakeCursor]?.item?.id || '';
+    return [state.screen, state.complete ? 'complete' : 'active', state.mode].join(':');
+  }
+
+  function getContentKey(state) {
     const question = state.currentEntry?.item?.id || '';
-    return [state.screen, state.overlay || '', state.complete ? 'complete' : 'active', state.mode, question, state.notebookFilter, note].join(':');
+    const note = state.notebookEntries?.[state.mistakeCursor]?.item?.id || '';
+    if (state.screen === 'practice') return 'practice:' + question;
+    if (state.screen === 'mistakes') return ['mistakes', state.notebookFilter, note].join(':');
+    return '';
+  }
+
+  function captureTransition(state, scope, now) {
+    const transitionContext = transitionCanvas.getContext('2d');
+    transitionContext.clearRect(0, 0, transitionCanvas.width, transitionCanvas.height);
+    if (scope === 'content') {
+      const clipTop = state.screen === 'practice' ? 108 : Math.max(116, height * 0.25);
+      transitionContext.save();
+      transitionContext.beginPath();
+      transitionContext.rect(0, clipTop * dpr, transitionCanvas.width, Math.max(0, transitionCanvas.height - clipTop * dpr));
+      transitionContext.clip();
+    }
+    transitionContext.drawImage(uiCanvas, 0, 0);
+    if (scope === 'content') transitionContext.restore();
+    transitionTexture.needsUpdate = true;
+    transitionStartedAt = now;
+    transitionScope = scope;
+    transitionActive = true;
   }
 
   function resize() {
@@ -877,12 +904,15 @@ function createGameCanvas(container, getState, dispatch) {
     transitionCanvas.height = uiCanvas.height;
     transitionTexture.needsUpdate = true;
     transitionActive = false;
+    transitionScope = 'full';
     transitionLayer.visible = false;
     transitionLayer.material.opacity = 0;
     transitionLayer.position.y = 0;
     overlay.material.opacity = 1;
     overlay.position.y = 0;
     previousSceneKey = getSceneKey(getState());
+    previousContentKey = getContentKey(getState());
+    previousOverlay = Boolean(getState().overlay);
     uiContext.setTransform(dpr, 0, 0, dpr, 0, 0);
     blurTarget.setSize(Math.max(1, Math.floor(width * dpr * 0.72)), Math.max(1, Math.floor(height * dpr * 0.72)));
     blurMaterial.uniforms.uTexelSize.value.set(1 / blurTarget.width, 1 / blurTarget.height);
@@ -990,15 +1020,15 @@ function createGameCanvas(container, getState, dispatch) {
     const now = performance.now();
     currentState = getState();
     const nextSceneKey = getSceneKey(currentState);
-    if (previousSceneKey && nextSceneKey !== previousSceneKey && uiCanvas.width && uiCanvas.height) {
-      const transitionContext = transitionCanvas.getContext('2d');
-      transitionContext.clearRect(0, 0, transitionCanvas.width, transitionCanvas.height);
-      transitionContext.drawImage(uiCanvas, 0, 0);
-      transitionTexture.needsUpdate = true;
-      transitionStartedAt = now;
-      transitionActive = true;
+    const nextContentKey = getContentKey(currentState);
+    const popupVisible = Boolean(currentState.overlay) || previousOverlay;
+    if (!popupVisible && previousSceneKey && uiCanvas.width && uiCanvas.height) {
+      if (nextSceneKey !== previousSceneKey) captureTransition(currentState, 'full', now);
+      else if (nextContentKey !== previousContentKey) captureTransition(currentState, 'content', now);
     }
     previousSceneKey = nextSceneKey;
+    previousContentKey = nextContentKey;
+    previousOverlay = Boolean(currentState.overlay);
     uiContext.clearRect(0, 0, width, height);
     const feedbackKey = currentState.answered ? currentState.questionIndex + ':' + currentState.feedback.type + ':' + currentState.selectedDefinition : '';
     if (feedbackKey && feedbackKey !== previousFeedback) triggerEffect(currentState.feedback.type);
@@ -1132,8 +1162,8 @@ function createGameCanvas(container, getState, dispatch) {
       transitionLayer.visible = transitionActive && fadeOut < 1;
       transitionLayer.material.opacity = transitionLayer.visible ? 1 - fadeOut : 0;
       transitionLayer.position.y = -0.12 * fadeOut;
-      overlay.material.opacity = transitionActive ? fadeIn : 1;
-      overlay.position.y = transitionActive ? 0.12 * (1 - fadeIn) : 0;
+      overlay.material.opacity = transitionScope === 'full' && transitionActive ? fadeIn : 1;
+      overlay.position.y = transitionScope === 'full' && transitionActive ? 0.12 * (1 - fadeIn) : 0;
     } else {
       transitionLayer.visible = false;
       transitionLayer.material.opacity = 0;
