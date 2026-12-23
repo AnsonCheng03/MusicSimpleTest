@@ -29,9 +29,12 @@ export function readPlayer() {
       memorizedTermIds: Array.isArray(saved.memorizedTermIds)
         ? [...new Set(saved.memorizedTermIds.filter((id) => typeof id === 'string'))]
         : [],
+      questionStats: saved.questionStats && typeof saved.questionStats === 'object' && !Array.isArray(saved.questionStats)
+        ? saved.questionStats
+        : {},
     };
   } catch {
-    return { xp: 0, coins: 0, clearedStages: 0, memorizedTermIds: [] };
+    return { xp: 0, coins: 0, clearedStages: 0, memorizedTermIds: [], questionStats: {} };
   }
 }
 

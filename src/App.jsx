@@ -1,12 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createGameCanvas } from './gameCanvas.js';
-import { createSession } from './quiz.js';
+import { createSession, markQuestionsShown, updateQuestionResult } from './quiz.js';
 import { calculateMasteryProgress, updateMemorizedTerms } from './progression.js';
 import { readMistakes, readPlayer, saveMistakes, savePlayer } from './storage.js';
 import { vocabulary } from './vocabulary.js';
 
-function initialSession(mistakes) {
-  return { ...createSession({ vocabulary, mistakes, mode: 'normal', language: 'all', length: 10 }), score: 0, streak: 0 };
+function initialSession(mistakes, player) {
+  return {
+    ...createSession({
+      vocabulary,
+      mistakes,
+      questionStats: player.questionStats,
+      memorizedTermIds: player.memorizedTermIds,
+      mode: 'normal',
+      language: 'all',
+      length: 10,
+    }),
+    score: 0,
+    streak: 0,
+  };
 }
 
 function App() {
@@ -18,7 +30,7 @@ function App() {
   const [mistakes, setMistakes] = useState(readMistakes);
   const [notebookFilter, setNotebookFilter] = useState('all');
   const [player, setPlayer] = useState(readPlayer);
-  const [session, setSession] = useState(() => initialSession(readMistakes()));
+  const [session, setSession] = useState(() => initialSession(readMistakes(), readPlayer()));
   const [questionIndex, setQuestionIndex] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [missedCount, setMissedCount] = useState(0);
@@ -91,12 +103,26 @@ function App() {
   }, []);
 
   function startSession(mode = 'normal', nextLength = length) {
+    const nextSession = createSession({
+      vocabulary,
+      mistakes,
+      questionStats: player.questionStats,
+      memorizedTermIds: player.memorizedTermIds,
+      mode,
+      language: 'all',
+      length: mode === 'mistakes' ? 'all' : nextLength,
+    });
+    const startedAt = Date.now();
     setSession({
-      ...createSession({ vocabulary, mistakes, mode, language: 'all', length: mode === 'mistakes' ? 'all' : nextLength }),
+      ...nextSession,
       score: 0,
       streak: 0,
       stageCompleted: false,
     });
+    setPlayer((previous) => ({
+      ...previous,
+      questionStats: markQuestionsShown(previous.questionStats, nextSession.queue.map(({ item }) => item.id), startedAt),
+    }));
     setQuestionIndex(0);
     setCorrectCount(0);
     setMissedCount(0);
@@ -122,6 +148,7 @@ function App() {
         ...previous,
         xp: previous.xp + reward,
         coins: previous.coins + 1,
+        questionStats: updateQuestionResult(previous.questionStats, currentEntry.item.id, true),
       }, currentEntry.item.id, true));
       setHearts((previous) => Math.min(3, previous + 1));
 
@@ -141,7 +168,10 @@ function App() {
     setMissedCount((count) => count + 1);
     setHearts((previous) => Math.max(0, previous - 1));
     setSession((previous) => ({ ...previous, streak: 0 }));
-    setPlayer((previous) => updateMemorizedTerms(previous, currentEntry.item.id, false));
+    setPlayer((previous) => updateMemorizedTerms({
+      ...previous,
+      questionStats: updateQuestionResult(previous.questionStats, currentEntry.item.id, false),
+    }, currentEntry.item.id, false));
     setMistakes((previous) => ({
       ...previous,
       [currentEntry.item.id]: {
