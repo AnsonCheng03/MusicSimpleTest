@@ -400,7 +400,7 @@ function drawPractice(context, width, height, state, layout, hovered, now) {
     const buttonWidth = mobile ? 104 : 118;
     drawFloatingButton(context, width / 2 - buttonWidth / 2, buttonY, buttonWidth, mobile ? 34 : 37, state.questionIndex === state.total - 1 ? '完成任務  →' : '下一回合  →', 'primary', layout, { type: 'next' }, 'next', hovered === 'next');
   } else {
-    drawText(context, '點選咒語作答  ·  也可以按 1–4', width / 2, feedbackY + 27, { size: 9, color: 'rgba(237, 238, 215, .76)', weight: 650, align: 'center', shadow: true });
+    drawText(context, '點選咒語作答  ·  也可以按 1–4', width / 2, feedbackY, { size: 9, color: 'rgba(237, 238, 215, .76)', weight: 650, align: 'center', shadow: true });
   }
 }
 
@@ -435,11 +435,12 @@ function formatDate(timestamp) {
 
 function drawNotebook(context, width, height, state, layout, hovered) {
   const entries = state.notebookEntries;
+  const compact = height < 500;
+  const tabY = height * 0.19;
   drawText(context, '小豆的冒險筆記', width / 2, height * 0.145, { size: 10, color: 'rgba(245, 224, 166, .94)', weight: 800, align: 'center', shadow: true });
   const tabsWidth = Math.min(width - 40, 320);
   const tabGap = 10;
   const tabWidth = (tabsWidth - tabGap) / 2;
-  const tabY = height * 0.19;
   const tabs = [
     { value: 'all', label: '全部術語  ·  ' + vocabulary.length },
     { value: 'wrong', label: '只看錯題  ·  ' + state.mistakeCount },
@@ -462,24 +463,34 @@ function drawNotebook(context, width, height, state, layout, hovered) {
   const entry = entries[state.mistakeCursor % entries.length];
   const languageNames = { Italian: 'ITALIANO', French: 'FRANÇAIS', German: 'DEUTSCH' };
   const categoryNames = { tempo: 'TEMPO', expression: 'EXPRESSION', modifier: 'MODIFIER', general: 'MARKS & DYNAMICS' };
-  const compact = height < 500;
   const centerY = compact ? Math.max(136, height * 0.40) : height * (width < 650 ? 0.43 : 0.46);
   const availableWidth = Math.min(width - 48, 620);
-  drawText(context, languageNames[entry.item.language] + '  ·  ' + categoryNames[entry.item.category], width / 2, centerY - 69, { size: 9, color: 'rgba(244, 218, 147, .95)', weight: 800, align: 'center', shadow: true });
-  drawText(context, entry.item.term, width / 2, centerY - 21, { size: width < 430 ? 37 : 48, color: COLORS.pale, weight: 700, align: 'center', family: 'Georgia, "Times New Roman", serif', shadow: true, maxWidth: width - 42 });
-  drawWrappedText(context, entry.item.definition, width / 2, centerY + 27, availableWidth - 40, 21, { size: width < 430 ? 13 : 16, color: '#e5f0d7', weight: 650, align: 'center', shadow: true });
+  const categoryY = compact ? tabY + 40 : centerY - 69;
+  const termY = compact ? categoryY + 29 : centerY - 21;
+  const definitionY = compact ? termY + 28 : centerY + 27;
+  const definitionLineHeight = compact ? 15 : 21;
+  drawText(context, languageNames[entry.item.language] + '  ·  ' + categoryNames[entry.item.category], width / 2, categoryY, { size: compact ? 8 : 9, color: 'rgba(244, 218, 147, .95)', weight: 800, align: 'center', shadow: true });
+  drawText(context, entry.item.term, width / 2, termY, { size: compact ? (width < 430 ? 30 : 38) : width < 430 ? 37 : 48, color: COLORS.pale, weight: 700, align: 'center', family: 'Georgia, "Times New Roman", serif', shadow: true, maxWidth: width - 42 });
+  const definitionLines = drawWrappedText(context, entry.item.definition, width / 2, definitionY, availableWidth - 40, definitionLineHeight, { size: compact ? (width < 430 ? 11 : 13) : width < 430 ? 13 : 16, color: '#e5f0d7', weight: 650, align: 'center', shadow: true });
   const recordDetail = entry.record
     ? '答錯 ' + (entry.record.wrongCount || 1) + ' 次  ·  ' + formatDate(entry.record.updatedAt) + (entry.record.lastWrongAnswer ? '  ·  上次選「' + entry.record.lastWrongAnswer + '」' : '')
     : '尚未答錯';
-  drawText(context, recordDetail, width / 2, centerY + 76, { size: width < 430 ? 8 : 10, color: entry.record ? 'rgba(255, 196, 169, .94)' : 'rgba(231, 235, 213, .78)', weight: 650, align: 'center', shadow: true, maxWidth: width - 38 });
-  drawText(context, (state.mistakeCursor + 1) + ' / ' + entries.length, width / 2, centerY + 98, { size: 9, color: 'rgba(231, 235, 213, .78)', weight: 600, align: 'center', shadow: true });
+  const arrowY = compact
+    ? Math.min(height - 100, definitionY + definitionLines * definitionLineHeight + 35)
+    : centerY + 142;
+  const recordY = compact
+    ? Math.min(arrowY - 28, definitionY + (definitionLines - 1) * definitionLineHeight + 20)
+    : Math.max(centerY + 76, definitionY + definitionLines * definitionLineHeight + 4);
+  const counterY = compact ? arrowY - 12 : Math.max(centerY + 98, recordY + 22);
+  drawText(context, recordDetail, width / 2, recordY, { size: width < 430 ? 8 : 10, color: entry.record ? 'rgba(255, 196, 169, .94)' : 'rgba(231, 235, 213, .78)', weight: 650, align: 'center', shadow: true, maxWidth: width - 38 });
+  drawText(context, (state.mistakeCursor + 1) + ' / ' + entries.length, width / 2, counterY, { size: 9, color: 'rgba(231, 235, 213, .78)', weight: 600, align: 'center', shadow: true });
 
-  const arrowY = centerY + (compact ? 111 : 142);
   drawIcon(context, width / 2 - 92, arrowY, '‹', '', false);
   drawIcon(context, width / 2 + 92, arrowY, '›', '', false);
   addTarget(layout, width / 2 - 119, arrowY - 22, 54, 46, { type: 'book-move', delta: -1 }, 'book-prev');
   addTarget(layout, width / 2 + 65, arrowY - 22, 54, 46, { type: 'book-move', delta: 1 }, 'book-next');
   const buttonY = arrowY + (compact ? 32 : 38);
+  const buttonHeight = compact ? 32 : 39;
   const buttonGap = 10;
   const actionWidth = Math.min(148, (width - 50 - buttonGap) / 2);
   const leftX = width / 2 - actionWidth - buttonGap / 2;
@@ -487,14 +498,20 @@ function drawNotebook(context, width, height, state, layout, hovered) {
   const inWrongFilter = state.notebookFilter === 'wrong';
   const primaryLabel = inWrongFilter ? '重新挑戰' : '開始冒險';
   const primaryAction = inWrongFilter ? { type: 'review' } : { type: 'enter' };
-  drawFloatingButton(context, leftX, buttonY, actionWidth, 39, primaryLabel, 'primary', layout, primaryAction, primaryAction.type, hovered === primaryAction.type);
+  drawFloatingButton(context, leftX, buttonY, actionWidth, buttonHeight, primaryLabel, 'primary', layout, primaryAction, primaryAction.type, hovered === primaryAction.type);
   const rightLabel = inWrongFilter && entry.record ? '移出錯題' : '返回主畫面';
   const rightAction = inWrongFilter && entry.record ? { type: 'remove' } : { type: 'home' };
-  drawFloatingButton(context, rightX, buttonY, actionWidth, 39, rightLabel, 'secondary', layout, rightAction, rightAction.type, hovered === rightAction.type);
+  drawFloatingButton(context, rightX, buttonY, actionWidth, buttonHeight, rightLabel, 'secondary', layout, rightAction, rightAction.type, hovered === rightAction.type);
   if (state.mistakeCount) {
-    const clearY = buttonY + (compact ? 48 : 57);
-    drawText(context, '清空錯題', width / 2, clearY, { size: 9, color: 'rgba(249, 218, 166, .82)', weight: 700, align: 'center', shadow: true });
-    addTarget(layout, width / 2 - 52, clearY - 14, 104, 28, { type: 'clear-ask' }, 'clear-ask');
+    if (compact) {
+      const clearTargetY = Math.min(buttonY + buttonHeight + 8, height - 32);
+      drawText(context, '清空錯題', width / 2, clearTargetY + 14, { size: 9, color: 'rgba(249, 218, 166, .82)', weight: 700, align: 'center', shadow: true });
+      addTarget(layout, width / 2 - 52, clearTargetY, 104, 28, { type: 'clear-ask' }, 'clear-ask');
+    } else {
+      const clearY = buttonY + 57;
+      drawText(context, '清空錯題', width / 2, clearY, { size: 9, color: 'rgba(249, 218, 166, .82)', weight: 700, align: 'center', shadow: true });
+      addTarget(layout, width / 2 - 52, clearY - 14, 104, 28, { type: 'clear-ask' }, 'clear-ask');
+    }
   }
 }
 
@@ -1053,6 +1070,10 @@ function createGameCanvas(container, getState, dispatch) {
     const elapsed = now / 1000;
     lastTime = now;
     const titleShift = currentState.screen === 'title' ? (height < 500 ? -1.35 : width < 650 ? -0.4 : -0.25) : 0;
+    const compactLandscape = height < 500 && width > height * 1.35;
+    const actorVerticalShift = currentState.screen === 'title' ? titleShift : compactLandscape ? -3.72 : 0;
+    const heroScale = compactLandscape && currentState.screen !== 'title' ? 0.38 : 0.82;
+    const slimeScale = compactLandscape && currentState.screen !== 'title' ? 0.4 : 0.85;
     const worldWidth = width / height * 10;
     const wideTitle = currentState.screen === 'title' && width > height * 1.35;
     const portraitTitle = currentState.screen === 'title' && width < height * 0.78;
@@ -1061,20 +1082,20 @@ function createGameCanvas(container, getState, dispatch) {
       : portraitTitle
         ? Math.min(1.45, worldWidth * 0.32)
         : Math.min(2.4, Math.max(0.84, worldWidth * 0.175));
-    const heroBaseY = -0.83 + titleShift + Math.sin(elapsed * 2.4) * 0.035;
-    const slimeBaseY = -0.89 + titleShift + Math.sin(elapsed * 2.8 + 1.2) * 0.055;
+    const heroBaseY = -0.83 + actorVerticalShift + Math.sin(elapsed * 2.4) * 0.035;
+    const slimeBaseY = -0.89 + actorVerticalShift + Math.sin(elapsed * 2.8 + 1.2) * 0.055;
     const heroBaseRotation = Math.sin(elapsed * 1.6) * 0.025;
     const slimeBaseRotation = Math.sin(elapsed * 1.9 + 1) * 0.04;
     hero.position.set(-actorOffset, heroBaseY, 1.1);
     slime.position.set(actorOffset, slimeBaseY, 0.9);
     heroShadow.position.x = -actorOffset;
     slimeShadow.position.x = actorOffset;
-    heroShadow.position.y = -0.93 + titleShift;
-    slimeShadow.position.y = -0.91 + titleShift;
+    heroShadow.position.y = -0.93 + actorVerticalShift;
+    slimeShadow.position.y = -0.91 + actorVerticalShift;
     hero.rotation.set(0, 0, heroBaseRotation);
     slime.rotation.set(0, 0, slimeBaseRotation);
-    hero.scale.setScalar(0.82);
-    slime.scale.setScalar(0.85);
+    hero.scale.setScalar(heroScale);
+    slime.scale.setScalar(slimeScale);
     const effectAge = (now - effectStartedAt) / 1000;
     const attackDuration = 1.02;
     const flightDuration = 0.67;
@@ -1083,8 +1104,8 @@ function createGameCanvas(container, getState, dispatch) {
       const direction = effectType === 'correct' ? 1 : -1;
       const attacker = effectType === 'correct' ? hero : slime;
       const target = effectType === 'correct' ? slime : hero;
-      const attackerScale = attacker === hero ? 0.82 : 0.85;
-      const targetScale = target === hero ? 0.82 : 0.85;
+      const attackerScale = attacker === hero ? heroScale : slimeScale;
+      const targetScale = target === hero ? heroScale : slimeScale;
       const chargeProgress = Math.min(1, effectAge / 0.28);
       const chargeBeat = Math.sin(chargeProgress * Math.PI);
       const flightProgress = Math.min(1, effectAge / flightDuration);
