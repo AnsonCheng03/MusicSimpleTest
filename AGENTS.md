@@ -20,8 +20,8 @@ Maintain Note by Note, a Traditional Chinese React and Three.js PWA RPG where pl
 - Support canvas pointer/touch interaction and keyboard shortcuts: 1–4 answer, Enter continue, Escape close/back, and left/right to browse the glossary.
 - Preserve the 178-card vocabulary set in `src/vocabulary.js`. When changing content, keep it consistent with the Markdown glossary files in `docs/` and keep the original PDFs there as references.
 - Each question must have one correct choice and three distinct distractors.
-- Correct answers award persistent XP and coins, add session points with a streak bonus, heal one heart, and animate a 3D hit effect.
-- Wrong answers animate a screen hit, cost one heart, and are saved to the term compendium. Hearts do not end a run; they can be restored by a correct answer.
+- Correct answers award persistent XP and coins, add session points with a streak bonus, heal one heart, and launch one of three visible 3D attacks from the hero to the slime, followed by an impact effect.
+- Wrong answers animate a screen hit, cost one heart, and launch one of three visible counterattacks from the slime to the hero before saving the term to the compendium. Hearts do not end a run; they can be restored by a correct answer.
 - Store missed terms, the last wrong choice, and wrong count in local storage. Correctly answering an item in mistake-review mode removes it from the mistake book.
 - Persist player XP, coins, and cleared-stage count in local storage.
 - Persist memorized vocabulary IDs. Derive levels 1–10 from mastery across the current vocabulary; level 10 is full mastery, and new vocabulary automatically expands the total.

@@ -665,9 +665,28 @@ function createSlime() {
 }
 
 function createSpark(color) {
-  const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.095, 0), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.42, roughness: 0.42 }));
+  const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(0.095, 0), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.42, roughness: 0.42, transparent: true, depthWrite: false }));
   mesh.visible = false;
   return mesh;
+}
+
+function createAttackProjectile() {
+  const group = new THREE.Group();
+  const core = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.2, 1),
+    new THREE.MeshStandardMaterial({ color: '#ffe28a', emissive: '#ffe28a', emissiveIntensity: 2.2, roughness: 0.25 }),
+  );
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.27, 0.035, 6, 18),
+    new THREE.MeshBasicMaterial({ color: '#fff3d3', transparent: true, opacity: 0.95 }),
+  );
+  const trail = Array.from({ length: 4 }, (_, index) => new THREE.Mesh(
+    new THREE.SphereGeometry(0.09 - index * 0.012, 8, 6),
+    new THREE.MeshBasicMaterial({ color: '#ffe28a', transparent: true, opacity: 0.8 - index * 0.14, depthWrite: false }),
+  ));
+  group.add(core, ring, ...trail);
+  group.visible = false;
+  return { group, core, ring, trail };
 }
 
 function createGameCanvas(container, getState, dispatch) {
@@ -749,6 +768,8 @@ function createGameCanvas(container, getState, dispatch) {
     burstMeshes.push(mesh);
   }
   scene.add(burst);
+  const attackProjectile = createAttackProjectile();
+  scene.add(attackProjectile.group);
 
   const uiScene = new THREE.Scene();
   const uiCanvas = document.createElement('canvas');
@@ -822,6 +843,9 @@ function createGameCanvas(container, getState, dispatch) {
   let effectStartedAt = 0;
   let effectType = '';
   let effectMoveIndex = 0;
+  let effectPalette = [];
+  let effectPath = null;
+  let impactTriggered = false;
   let lastTime = performance.now();
   let currentState = getState();
   let previousSceneKey = '';
@@ -909,20 +933,56 @@ function createGameCanvas(container, getState, dispatch) {
     effectType = type;
     effectMoveIndex = Math.floor(Math.random() * 3);
     effectStartedAt = performance.now();
-    const target = type === 'correct' ? hero.position : slime.position;
     const palettes = type === 'correct'
       ? [['#ffe28a', '#fff3d3', '#c4f0bb'], ['#b8e4ff', '#fff3d3', '#ffe28a'], ['#d8c0ff', '#ffe28a', '#fff3d3']]
       : [['#ff9b83', '#ffd6aa', '#fff3d3'], ['#ceafff', '#ffb1a0', '#ffe28a'], ['#ffcc7c', '#ffc0aa', '#d8c0ff']];
-    const palette = palettes[effectMoveIndex];
+    effectPalette = palettes[effectMoveIndex];
+    const attacker = type === 'correct' ? hero : slime;
+    const target = type === 'correct' ? slime : hero;
+    effectPath = {
+      start: attacker.position.clone().add(new THREE.Vector3(0, 0.62, 0)),
+      end: target.position.clone().add(new THREE.Vector3(0, 0.62, 0)),
+    };
+    impactTriggered = false;
+    attackProjectile.group.visible = true;
+    attackProjectile.core.material.color.set(effectPalette[0]);
+    attackProjectile.core.material.emissive.set(effectPalette[0]);
+    attackProjectile.ring.material.color.set(effectPalette[1]);
+    attackProjectile.trail.forEach((mesh, index) => mesh.material.color.set(effectPalette[index % effectPalette.length]));
+    burstMeshes.forEach((mesh, index) => {
+      mesh.visible = false;
+    });
+  }
+
+  function triggerImpact(now) {
+    const target = effectPath.end;
     burstMeshes.forEach((mesh, index) => {
       const angle = index * Math.PI * 2 / burstMeshes.length + Math.random() * 0.3;
-      const speed = 0.8 + Math.random() * 1.6;
-      mesh.position.set(target.x, target.y + 0.7, 1.5);
-      mesh.scale.setScalar(0.75 + Math.random() * 0.8);
-      mesh.material.color.set(palette[index % palette.length]);
-      mesh.userData.velocity.set(Math.cos(angle) * speed, Math.sin(angle) * speed + 0.6, 0);
+      const speed = 0.8 + Math.random() * 1.8;
+      mesh.position.set(target.x, target.y, 1.8);
+      mesh.scale.setScalar(0.65 + Math.random() * 0.75);
+      mesh.material.color.set(effectPalette[index % effectPalette.length]);
+      mesh.material.emissive.set(effectPalette[index % effectPalette.length]);
+      mesh.material.opacity = 1;
+      mesh.userData.bornAt = now;
+      mesh.userData.velocity.set(Math.cos(angle) * speed, Math.sin(angle) * speed + 0.55, 0);
       mesh.visible = true;
     });
+  }
+
+  function getAttackPoint(progress) {
+    const start = effectPath.start;
+    const end = effectPath.end;
+    const arc = effectMoveIndex === 1
+      ? Math.sin(progress * Math.PI) * 1.05
+      : effectMoveIndex === 2
+        ? Math.sin(progress * Math.PI * 2) * 0.32
+        : 0;
+    return new THREE.Vector3(
+      THREE.MathUtils.lerp(start.x, end.x, progress),
+      THREE.MathUtils.lerp(start.y, end.y, progress) + arc,
+      1.9,
+    );
   }
 
   function draw() {
@@ -971,45 +1031,62 @@ function createGameCanvas(container, getState, dispatch) {
     hero.scale.setScalar(0.82);
     slime.scale.setScalar(0.85);
     const effectAge = (now - effectStartedAt) / 1000;
-    const attackDuration = effectType === 'correct' ? 0.86 : 0.72;
-    if ((effectType === 'correct' || effectType === 'wrong') && effectAge < attackDuration) {
-      const progress = Math.min(1, effectAge / attackDuration);
-      const beat = Math.sin(progress * Math.PI);
-      if (effectType === 'correct') {
-        if (effectMoveIndex === 0) {
-          hero.position.x += 0.62 * beat;
-          hero.rotation.z -= 0.38 * beat;
-          slime.position.y += 0.12 * beat;
-          slime.scale.set(0.85 * (1 + 0.16 * beat), 0.85 * (1 - 0.18 * beat), 0.85);
-        } else if (effectMoveIndex === 1) {
-          hero.position.y += 0.66 * beat;
-          hero.position.x += 0.18 * beat;
-          hero.rotation.y = Math.sin(progress * Math.PI * 2) * 0.9;
-          hero.rotation.z -= 0.8 * beat;
-          slime.position.y += 0.16 * beat;
-          slime.scale.set(0.85 * (1 + 0.12 * beat), 0.85 * (1 - 0.12 * beat), 0.85);
-        } else {
-          hero.position.x += 0.72 * beat;
-          hero.position.y += 0.22 * beat;
-          hero.rotation.z += 0.72 * beat;
-          slime.position.x += 0.18 * beat;
-          slime.scale.set(0.85 * (1 - 0.12 * beat), 0.85 * (1 + 0.2 * beat), 0.85);
-        }
-      } else if (effectMoveIndex === 0) {
-        slime.position.x -= 0.58 * beat;
-        slime.scale.set(0.85 * (1 + 0.18 * beat), 0.85 * (1 - 0.14 * beat), 0.85);
+    const attackDuration = 1.02;
+    const flightDuration = 0.67;
+    const attackActive = (effectType === 'correct' || effectType === 'wrong') && effectPath && effectAge < attackDuration;
+    if (attackActive) {
+      const direction = effectType === 'correct' ? 1 : -1;
+      const attacker = effectType === 'correct' ? hero : slime;
+      const target = effectType === 'correct' ? slime : hero;
+      const attackerScale = attacker === hero ? 0.82 : 0.85;
+      const targetScale = target === hero ? 0.82 : 0.85;
+      const chargeProgress = Math.min(1, effectAge / 0.28);
+      const chargeBeat = Math.sin(chargeProgress * Math.PI);
+      const flightProgress = Math.min(1, effectAge / flightDuration);
+      const easedFlight = 1 - (1 - flightProgress) ** 2;
+
+      if (effectMoveIndex === 0) {
+        attacker.position.x += direction * 1.18 * chargeBeat;
+        attacker.rotation.z -= direction * 0.3 * chargeBeat;
       } else if (effectMoveIndex === 1) {
-        slime.position.x -= 0.25 * beat;
-        slime.position.y += 0.55 * beat;
-        slime.rotation.z += 0.8 * beat;
-        hero.rotation.z -= 0.18 * beat;
+        attacker.position.y += 0.25 * chargeBeat;
+        attacker.rotation.z -= direction * 0.16 * chargeBeat;
+        attacker.scale.set(attackerScale * (1 + 0.08 * chargeBeat), attackerScale * (1 - 0.08 * chargeBeat), attackerScale);
       } else {
-        slime.position.x -= 0.68 * beat;
-        slime.rotation.z += Math.PI * 2 * progress;
-        slime.scale.set(0.85 * (1 + 0.13 * beat), 0.85 * (1 - 0.18 * beat), 0.85);
-        hero.position.x -= 0.2 * beat;
-        hero.rotation.z += 0.3 * beat;
+        attacker.position.x += direction * 0.58 * chargeBeat;
+        attacker.position.y += 0.2 * chargeBeat;
+        attacker.rotation.z += direction * 0.42 * chargeBeat;
       }
+
+      if (flightProgress < 1) {
+        const projectilePoint = getAttackPoint(easedFlight);
+        attackProjectile.group.visible = true;
+        attackProjectile.group.position.copy(projectilePoint);
+        attackProjectile.group.scale.setScalar(effectMoveIndex === 1 ? 1.15 : 1);
+        attackProjectile.core.rotation.set(elapsed * 3, elapsed * (effectMoveIndex === 2 ? 11 : 6), elapsed * 8);
+        attackProjectile.ring.rotation.z = elapsed * (effectMoveIndex === 2 ? 14 : 7);
+        attackProjectile.trail.forEach((mesh, index) => {
+          const trailProgress = Math.max(0, easedFlight - (index + 1) * 0.075);
+          const trailPoint = getAttackPoint(trailProgress);
+          mesh.position.set(trailPoint.x - projectilePoint.x, trailPoint.y - projectilePoint.y, 0);
+          mesh.visible = easedFlight > 0.015;
+        });
+      } else {
+        attackProjectile.group.visible = false;
+        attackProjectile.trail.forEach((mesh) => { mesh.visible = false; });
+        if (!impactTriggered) {
+          triggerImpact(now);
+          impactTriggered = true;
+        }
+        const impactProgress = Math.min(1, (effectAge - flightDuration) / (attackDuration - flightDuration));
+        const impactBeat = Math.sin(impactProgress * Math.PI);
+        target.position.x += direction * 0.44 * impactBeat;
+        target.rotation.z += direction * 0.22 * impactBeat;
+        target.scale.set(targetScale * (1 + 0.18 * impactBeat), targetScale * (1 - 0.2 * impactBeat), targetScale);
+      }
+    } else {
+      attackProjectile.group.visible = false;
+      attackProjectile.trail.forEach((mesh) => { mesh.visible = false; });
     }
     if (effectType === 'wrong' && effectAge < 0.65) {
       camera.position.x = Math.sin(effectAge * 70) * 0.06 * (1 - effectAge / 0.65);
@@ -1026,7 +1103,7 @@ function createGameCanvas(container, getState, dispatch) {
       if (!mesh.visible) return;
       mesh.position.addScaledVector(mesh.userData.velocity, delta);
       mesh.userData.velocity.y -= delta * 1.6;
-      const life = Math.max(0, 1 - effectAge / 0.86);
+      const life = Math.max(0, 1 - (now - mesh.userData.bornAt) / 520);
       mesh.material.opacity = life;
       mesh.scale.setScalar(life * 0.9);
       if (life <= 0) mesh.visible = false;
