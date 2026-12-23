@@ -64,11 +64,30 @@ function drawText(context, value, x, y, options = {}) {
   context.shadowBlur = 0;
 }
 
-function drawWrappedText(context, value, x, y, width, lineHeight, options = {}) {
-  const words = String(value).split(/\s+/);
+function wrapTextLines(context, value, width) {
+  const words = String(value).trim().split(/\s+/).filter(Boolean);
   const lines = [];
   let line = '';
   for (const word of words) {
+    if (context.measureText(word).width > width) {
+      if (line) {
+        lines.push(line);
+        line = '';
+      }
+      let segment = '';
+      for (const character of Array.from(word)) {
+        const nextSegment = segment + character;
+        if (segment && context.measureText(nextSegment).width > width) {
+          lines.push(segment);
+          segment = character;
+        } else {
+          segment = nextSegment;
+        }
+      }
+      line = segment;
+      continue;
+    }
+
     const next = line ? line + ' ' + word : word;
     if (context.measureText(next).width > width && line) {
       lines.push(line);
@@ -78,6 +97,13 @@ function drawWrappedText(context, value, x, y, width, lineHeight, options = {}) 
     }
   }
   if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+
+function drawWrappedText(context, value, x, y, width, lineHeight, options = {}) {
+  const { size = 14, weight = 600, family = 'system-ui, -apple-system, sans-serif' } = options;
+  context.font = weight + ' ' + size + 'px ' + family;
+  const lines = wrapTextLines(context, value, width);
   lines.forEach((entry, index) => drawText(context, entry, x, y + index * lineHeight, options));
   return lines.length;
 }
@@ -215,7 +241,20 @@ function drawTerm(context, width, y, item, index, languageNames, categoryNames, 
   }
 }
 
-function drawAnswer(context, option, index, x, y, width, height, selected, answered, hovered, layout) {
+function getAnswerTextLayout(context, definition, width, fontSize, minimumHeight, verticalPadding) {
+  const textWidth = Math.max(20, width - 47);
+  const lineHeight = fontSize + 3;
+  context.font = '650 ' + fontSize + 'px system-ui, -apple-system, sans-serif';
+  const lines = wrapTextLines(context, definition, textWidth);
+  return {
+    fontSize,
+    lineHeight,
+    lines,
+    height: Math.max(minimumHeight, lines.length * lineHeight + verticalPadding),
+  };
+}
+
+function drawAnswer(context, option, index, x, y, width, height, selected, answered, hovered, layout, textLayout) {
   const isSelected = selected === option.definition;
   const isCorrect = answered && option.correct;
   const isWrong = answered && isSelected && !option.correct;
@@ -254,20 +293,16 @@ function drawAnswer(context, option, index, x, y, width, height, selected, answe
   else if (isWrong) color = '#ffc0aa';
   else if (answered) color = 'rgba(231, 234, 215, .56)';
   else if (hovered) color = '#ffe4a0';
-  const fontSize = width < 350 ? 11 : width < 430 ? 12 : 14;
-  context.font = '650 ' + fontSize + 'px system-ui, -apple-system, sans-serif';
+  context.font = '650 ' + textLayout.fontSize + 'px system-ui, -apple-system, sans-serif';
   context.textAlign = 'left';
   context.textBaseline = 'middle';
   context.fillStyle = color;
   context.shadowColor = hovered || isCorrect || isWrong ? 'rgba(7, 11, 20, .9)' : 'rgba(8, 12, 19, .7)';
   context.shadowBlur = hovered || isCorrect || isWrong ? 13 : 7;
-  const maxWidth = Math.max(20, width - 47);
-  let label = option.definition;
-  if (context.measureText(label).width > maxWidth) {
-    while (label.length > 3 && context.measureText(label + '…').width > maxWidth) label = label.slice(0, -1);
-    label += '…';
-  }
-  context.fillText(label, x + 37, centerY, maxWidth);
+  const firstLineY = centerY - ((textLayout.lines.length - 1) * textLayout.lineHeight) / 2;
+  textLayout.lines.forEach((line, lineIndex) => {
+    context.fillText(line, x + 37, firstLineY + lineIndex * textLayout.lineHeight);
+  });
   context.shadowBlur = 0;
   addTarget(layout, x, y, width, height, { type: 'choose', index }, targetId);
 }
@@ -307,21 +342,39 @@ function drawPractice(context, width, height, state, layout, hovered, now) {
   const mobile = width < 650;
   const termY = mobile ? Math.max(145, height * 0.22) : Math.max(155, height * 0.23);
   drawTerm(context, width, termY, state.currentEntry.item, state.questionIndex, languageNames, categoryNames, state, now);
-  const rowHeight = mobile ? 43 : 48;
   const columnGap = mobile ? 7 : 36;
+  const rowGap = 7;
   const margin = mobile ? 15 : Math.max(38, width * 0.055);
   const colWidth = (width - margin * 2 - columnGap) / 2;
+  const fontSize = colWidth < 350 ? 11 : colWidth < 430 ? 12 : 14;
+  const minimumRowHeight = mobile ? 43 : 48;
+  const verticalPadding = mobile ? 12 : 14;
+  const answerLayouts = state.currentEntry.options.map((option) => getAnswerTextLayout(
+    context,
+    option.definition,
+    colWidth,
+    fontSize,
+    minimumRowHeight,
+    verticalPadding,
+  ));
+  const rowHeights = [0, 0];
+  answerLayouts.forEach((answerLayout, index) => {
+    const row = Math.floor(index / 2);
+    rowHeights[row] = Math.max(rowHeights[row], answerLayout.height);
+  });
   const buttonY = height - (mobile ? 47 : 54);
   const feedbackY = state.answered ? buttonY - (mobile ? 20 : 23) : height - (mobile ? 17 : 18);
-  const secondY = feedbackY - (state.answered ? 13 : 25) - rowHeight;
-  const firstY = secondY - rowHeight - 7;
+  const answerBottom = feedbackY - (state.answered ? 13 : 25);
+  const secondY = answerBottom - rowHeights[1];
+  const firstY = secondY - rowHeights[0] - rowGap;
+  const rowY = [firstY, secondY];
   for (let index = 0; index < state.currentEntry.options.length; index += 1) {
     const column = index % 2;
     const row = Math.floor(index / 2);
     const x = margin + column * (colWidth + columnGap);
-    const y = row === 0 ? firstY : secondY;
+    const y = rowY[row];
     const id = 'choice-' + index;
-    drawAnswer(context, state.currentEntry.options[index], index, x, y, colWidth, rowHeight, state.selectedDefinition, state.answered, hovered === id, layout);
+    drawAnswer(context, state.currentEntry.options[index], index, x, y, colWidth, rowHeights[row], state.selectedDefinition, state.answered, hovered === id, layout, answerLayouts[index]);
   }
 
   if (state.answered) {
