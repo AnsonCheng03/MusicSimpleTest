@@ -1,4 +1,5 @@
 export const MISTAKES_STORAGE_KEY = 'note-by-note-mistakes-v1';
+export const PLAYER_STORAGE_KEY = 'note-by-note-player-v1';
 
 export function readMistakes() {
   try {
@@ -12,6 +13,28 @@ export function readMistakes() {
 export function saveMistakes(mistakes) {
   try {
     localStorage.setItem(MISTAKES_STORAGE_KEY, JSON.stringify(mistakes));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function readPlayer() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PLAYER_STORAGE_KEY) || '{}');
+    return {
+      xp: Math.max(0, Number(saved.xp) || 0),
+      coins: Math.max(0, Number(saved.coins) || 0),
+      clearedStages: Math.max(0, Number(saved.clearedStages) || 0),
+    };
+  } catch {
+    return { xp: 0, coins: 0, clearedStages: 0 };
+  }
+}
+
+export function savePlayer(player) {
+  try {
+    localStorage.setItem(PLAYER_STORAGE_KEY, JSON.stringify(player));
     return true;
   } catch {
     return false;
